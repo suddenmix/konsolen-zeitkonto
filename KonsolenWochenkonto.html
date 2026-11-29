@@ -1,0 +1,790 @@
+
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Konsolen-Wochenkonto</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #18202c;
+      --muted: #5c687a;
+      --primary: #1d5fd6;
+      --primary-soft: #e8effd;
+      --danger: #c62828;
+      --danger-soft: #fdecec;
+      --ok: #1b7a43;
+      --border: #dfe5ee;
+    }
+
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 16px 20px;
+      margin-bottom: 20px;
+    }
+
+    .title-group h1 {
+      margin: 0 0 4px 0;
+      font-size: 1.35rem;
+    }
+
+    .meta {
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    button {
+      font: inherit;
+      border: none;
+      border-radius: 12px;
+      padding: 12px 18px;
+      min-height: 48px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: transform 0.06s ease, opacity 0.15s ease;
+    }
+
+    button:active { transform: scale(0.98); }
+
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-secondary { background: #eef2f7; color: var(--text); }
+    .btn-small { min-height: 38px; padding: 8px 12px; font-size: 0.88rem; }
+
+    .kids-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 20px;
+      margin-bottom: 24px;
+    }
+
+    .kid-card {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .kid-card.running {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px rgba(29, 95, 214, 0.12);
+    }
+
+    .kid-card.over-limit {
+      border-color: var(--danger);
+      box-shadow: 0 0 0 4px rgba(198, 40, 40, 0.12);
+    }
+
+    .kid-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .kid-name {
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+
+    .badge {
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 700;
+    }
+
+    .badge-idle { background: #eef2f7; color: var(--muted); }
+    .badge-active { background: var(--primary-soft); color: var(--primary); }
+    .badge-warn { background: var(--danger-soft); color: var(--danger); }
+
+    .limit-banner {
+      background: var(--danger-soft);
+      border: 1px solid #f5c2c2;
+      color: var(--danger);
+      border-radius: 12px;
+      padding: 12px 14px;
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .stat-box {
+      background: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+    }
+
+    .stat-label {
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .stat-value {
+      font-size: 2rem;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .remaining-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.95rem;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .progress-track {
+      height: 12px;
+      background: #e7ecf3;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: var(--ok);
+      width: 0%;
+      transition: width 0.25s ease;
+    }
+
+    .progress-fill.over {
+      background: var(--danger);
+    }
+
+    .action-btn {
+      width: 100%;
+      min-height: 64px;
+      font-size: 1.15rem;
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 20px;
+      margin-bottom: 20px;
+    }
+
+    .panel h2 {
+      margin: 0 0 12px 0;
+      font-size: 1.1rem;
+    }
+
+    .log-list {
+      max-height: 240px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      font-size: 0.9rem;
+    }
+
+    .log-item {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid #ebeff5;
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .log-time {
+      color: var(--muted);
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      background: var(--card);
+      border-radius: 20px;
+      max-width: 680px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+    }
+
+    .alert-modal {
+      max-width: 460px;
+      border: 2px solid var(--danger);
+    }
+
+    .alert-title {
+      color: var(--danger);
+      margin: 0 0 8px 0;
+      font-size: 1.35rem;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin: 14px 0 20px;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    input {
+      font: inherit;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #cbd5e1;
+      font-size: 1rem;
+    }
+
+    .modal-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .error-msg {
+      color: var(--danger);
+      font-size: 0.9rem;
+      margin-top: 8px;
+      min-height: 20px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="title-group">
+        <h1>Konsolen-Zeitkonto</h1>
+        <div class="meta" id="weekInfo">Lädt Wochenstand...</div>
+      </div>
+      <button class="btn-secondary" onclick="openParentModal()">Elternbereich (PIN)</button>
+    </header>
+
+    <div class="kids-grid" id="kidsGrid"></div>
+
+    <section class="panel">
+      <h2>Protokoll (Start / Stop / Korrekturen / Wochen-Reset)</h2>
+      <div class="log-list" id="logList"></div>
+    </section>
+  </div>
+
+  <!-- Hinweis-Modal bei Erreichen des Wochenlimits -->
+  <div class="modal-backdrop" id="limitAlertModal">
+    <div class="modal alert-modal">
+      <h2 class="alert-title">Wochenlimit erreicht!</h2>
+      <p id="limitAlertText" style="margin: 0 0 12px 0; line-height: 1.45;"></p>
+      <p class="meta" style="margin: 0;">Hinweis: Der Timer läuft weiter, bis du ihn stoppst, damit eine eventuelle Überziehung erfasst bleibt.</p>
+      <div class="modal-actions" style="justify-content: flex-end;">
+        <button class="btn-danger" onclick="closeLimitAlertModal()">Verstanden</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PIN & Eltern-Modal -->
+  <div class="modal-backdrop" id="parentModal">
+    <div class="modal">
+      <div id="pinStep">
+        <h2>Eltern-PIN eingeben</h2>
+        <p class="meta">Zum Korrigieren von Zeiten, Anpassen des Wochenlimits oder Zurücksetzen.</p>
+        <div style="margin-top: 14px;">
+          <label>
+            4-stelliger PIN (Standard: 1234)
+            <input type="password" id="pinInput" inputmode="numeric" maxlength="8" placeholder="PIN" />
+          </label>
+          <div class="error-msg" id="pinError"></div>
+        </div>
+        <div class="modal-actions">
+          <button class="btn-secondary" onclick="closeParentModal()">Abbrechen</button>
+          <button class="btn-primary" onclick="verifyPin()">Entsperren</button>
+        </div>
+      </div>
+
+      <div id="adminStep" style="display: none;">
+        <h2>Eltern-Einstellungen & Korrekturen</h2>
+        <p class="meta">Änderungen werden sofort gespeichert und im Protokoll festgehalten.</p>
+
+        <div class="form-grid">
+          <label>
+            Wochenlimit (Stunden)
+            <input type="number" id="limitHoursInput" min="0" max="100" step="0.5" />
+          </label>
+          <label>
+            Neuer Eltern-PIN
+            <input type="password" id="newPinInput" inputmode="numeric" maxlength="8" placeholder="Unverändert lassen" />
+          </label>
+          <label id="kid1NameLabel">
+            Name Kind 1
+            <input type="text" id="kid1NameInput" maxlength="24" />
+          </label>
+          <label id="kid2NameLabel">
+            Name Kind 2
+            <input type="text" id="kid2NameInput" maxlength="24" />
+          </label>
+        </div>
+
+        <h3>Wochenkonto (verbrauchte Zeit) direkt korrigieren</h3>
+        <div class="form-grid" id="manualAdjustGrid"></div>
+
+        <div class="modal-actions">
+          <button class="btn-danger btn-small" onclick="forceWeeklyReset()">Wochenkonto jetzt auf 0 setzen</button>
+          <div style="display: flex; gap: 10px;">
+            <button class="btn-secondary" onclick="closeParentModal()">Schließen</button>
+            <button class="btn-primary" onclick="saveParentSettings()">Speichern</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "console_weekly_tracker_v1";
+
+    // Liefert Montag 00:00:00 der aktuellen Woche in lokaler Zeit
+    function getMondayStart(date = new Date()) {
+      const d = new Date(date.getFullYear(), date.getMonth(), date.getDate(), 0, 0, 0, 0);
+      const day = d.getDay(); // 0 = So, 1 = Mo, ..., 6 = Sa
+      const diffToMonday = day === 0 ? 6 : day - 1;
+      d.setDate(d.getDate() - diffToMonday);
+      return d;
+    }
+
+    function formatLocalDateKey(date) {
+      const y = date.getFullYear();
+      const m = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${y}-${m}-${day}`;
+    }
+
+    function formatDuration(totalSeconds) {
+      const safeSec = Math.max(0, Math.floor(totalSeconds));
+      const h = Math.floor(safeSec / 3600);
+      const m = Math.floor((safeSec % 3600) / 60);
+      const s = safeSec % 60;
+      return `${h}h ${String(m).padStart(2, "0")}m ${String(s).padStart(2, "0")}s`;
+    }
+
+    function formatClockTime(ts) {
+      return new Date(ts).toLocaleString("de-DE", {
+        weekday: "short",
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+        second: "2-digit"
+      });
+    }
+
+    // Dezenter Signalton ohne externe Datei (kann auf iPadOS je nach Audio-Status eingeschränkt sein)
+    function playGentleChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(660, ctx.currentTime);
+        gain.gain.setValueAtTime(0.08, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.45);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.46);
+      } catch (e) {
+        // Ignorieren, falls Browser Audio blockiert
+      }
+    }
+
+    function createDefaultState() {
+      const monday = getMondayStart(new Date());
+      return {
+        parentPin: "1234",
+        weeklyLimitSeconds: 9 * 3600, // 9 Stunden Standard
+        weekStartMs: monday.getTime(),
+        weekKey: formatLocalDateKey(monday),
+        kids: [
+          { id: "k1", name: "Kind 1", spentSeconds: 0, isRunning: false, runningSinceMs: null, reachedLimitAlerted: false },
+          { id: "k2", name: "Kind 2", spentSeconds: 0, isRunning: false, runningSinceMs: null, reachedLimitAlerted: false }
+        ],
+        logs: [
+          {
+            ts: Date.now(),
+            text: "System initialisiert (Wochenlimit: 9h 00m, Start bei 0h 00m)."
+          }
+        ]
+      };
+    }
+
+    function addLog(state, text) {
+      state.logs.unshift({ ts: Date.now(), text });
+      if (state.logs.length > 150) state.logs.length = 150;
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createDefaultState();
+        const parsed = JSON.parse(raw);
+        if (!parsed.kids || parsed.kids.length !== 2) return createDefaultState();
+        parsed.kids = parsed.kids.map((k) => ({
+          reachedLimitAlerted: false,
+          ...k
+        }));
+        return parsed;
+      } catch (e) {
+        return createDefaultState();
+      }
+    }
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    }
+
+    // Prüft, ob ein neuer Montag begonnen hat und setzt das Wochenkonto auf 0
+    function ensureCurrentWeek(nowMs = Date.now()) {
+      const currentMonday = getMondayStart(new Date(nowMs));
+      const currentMondayMs = currentMonday.getTime();
+      const currentWeekKey = formatLocalDateKey(currentMonday);
+
+      if (state.weekKey !== currentWeekKey || currentMondayMs > state.weekStartMs) {
+        state.kids.forEach((kid) => {
+          kid.spentSeconds = 0;
+          kid.reachedLimitAlerted = false;
+          if (kid.isRunning) {
+            kid.runningSinceMs = Math.max(kid.runningSinceMs || currentMondayMs, currentMondayMs);
+          }
+        });
+        state.weekStartMs = currentMondayMs;
+        state.weekKey = currentWeekKey;
+        addLog(state, `Automatischer Wochen-Reset (Montag ${currentWeekKey}): Wochenkonto auf 0h 00m 00s gesetzt.`);
+        saveState();
+      }
+    }
+
+    function getLiveSpentSeconds(kid, nowMs = Date.now()) {
+      let total = kid.spentSeconds || 0;
+      if (kid.isRunning && kid.runningSinceMs) {
+        const effectiveStart = Math.max(kid.runningSinceMs, state.weekStartMs);
+        if (nowMs > effectiveStart) {
+          total += Math.floor((nowMs - effectiveStart) / 1000);
+        }
+      }
+      return total;
+    }
+
+    function openLimitAlertModal(kidName, limitFormatted) {
+      document.getElementById("limitAlertText").textContent =
+        `${kidName} hat das vereinbarte Wochenlimit von ${limitFormatted} erreicht.`;
+      document.getElementById("limitAlertModal").classList.add("open");
+      playGentleChime();
+    }
+
+    function closeLimitAlertModal() {
+      document.getElementById("limitAlertModal").classList.remove("open");
+    }
+
+    function toggleTimer(kidId) {
+      const nowMs = Date.now();
+      ensureCurrentWeek(nowMs);
+
+      const kid = state.kids.find((k) => k.id === kidId);
+      if (!kid) return;
+
+      if (!kid.isRunning) {
+        kid.isRunning = true;
+        kid.runningSinceMs = nowMs;
+        addLog(state, `${kid.name}: Timer GESTARTET.`);
+      } else {
+        const elapsed = kid.runningSinceMs
+          ? Math.max(0, Math.floor((nowMs - Math.max(kid.runningSinceMs, state.weekStartMs)) / 1000))
+          : 0;
+        kid.spentSeconds += elapsed;
+        kid.isRunning = false;
+        kid.runningSinceMs = null;
+        addLog(state, `${kid.name}: Timer GESTOPPT (+${formatDuration(elapsed)}).`);
+      }
+
+      saveState();
+      render();
+    }
+
+    function render() {
+      const nowMs = Date.now();
+      ensureCurrentWeek(nowMs);
+
+      let stateChanged = false;
+      let alertToShow = null;
+
+      state.kids.forEach((kid) => {
+        const spent = getLiveSpentSeconds(kid, nowMs);
+        const reachedNow = state.weeklyLimitSeconds > 0 && spent >= state.weeklyLimitSeconds;
+        if (reachedNow && !kid.reachedLimitAlerted) {
+          kid.reachedLimitAlerted = true;
+          stateChanged = true;
+          addLog(state, `HINWEIS: ${kid.name} hat das Wochenlimit (${formatDuration(state.weeklyLimitSeconds)}) erreicht.`);
+          alertToShow = { kidName: kid.name, limitText: formatDuration(state.weeklyLimitSeconds) };
+        }
+      });
+
+      if (stateChanged) {
+        saveState();
+      }
+
+      const mondayDate = new Date(state.weekStartMs);
+      const nextMondayDate = new Date(state.weekStartMs + 7 * 24 * 3600 * 1000);
+      document.getElementById("weekInfo").textContent =
+        `Woche ab Montag ${mondayDate.toLocaleDateString("de-DE")} · Nächster Reset auf 0: Montag ${nextMondayDate.toLocaleDateString("de-DE")} 00:00 Uhr · Limit: ${formatDuration(state.weeklyLimitSeconds)}`;
+
+      const grid = document.getElementById("kidsGrid");
+      grid.innerHTML = "";
+
+      state.kids.forEach((kid) => {
+        const spent = getLiveSpentSeconds(kid, nowMs);
+        const remaining = state.weeklyLimitSeconds - spent;
+        const isOver = state.weeklyLimitSeconds > 0 && spent >= state.weeklyLimitSeconds;
+        const pct = state.weeklyLimitSeconds > 0
+          ? Math.min(100, Math.round((spent / state.weeklyLimitSeconds) * 100))
+          : 100;
+
+        const card = document.createElement("div");
+        card.className = `kid-card ${kid.isRunning ? "running" : ""} ${isOver ? "over-limit" : ""}`;
+
+        const badgeClass = isOver ? "badge-warn" : (kid.isRunning ? "badge-active" : "badge-idle");
+        const badgeText = isOver ? "Wochenlimit erreicht" : (kid.isRunning ? "Läuft gerade" : "Pausiert");
+
+        const bannerHtml = isOver
+          ? `<div class="limit-banner">Wochenlimit (${formatDuration(state.weeklyLimitSeconds)}) erreicht – bitte Konsole beenden und Timer stoppen.</div>`
+          : "";
+
+        card.innerHTML = `
+          <div class="kid-top">
+            <div class="kid-name">${escapeHtml(kid.name)}</div>
+            <span class="badge ${badgeClass}">${badgeText}</span>
+          </div>
+
+          ${bannerHtml}
+
+          <div class="stat-box">
+            <div class="stat-label">Wochenkonto (Verbraucht diese Woche)</div>
+            <div class="stat-value">${formatDuration(spent)}</div>
+            <div class="progress-track">
+              <div class="progress-fill ${isOver ? "over" : ""}" style="width: ${pct}%"></div>
+            </div>
+          </div>
+
+          <div class="remaining-row">
+            <span>${remaining < 0 ? "Überzogen um:" : "Verbleibend:"}</span>
+            <strong>${formatDuration(Math.abs(remaining))}</strong>
+          </div>
+
+          <button
+            class="action-btn ${kid.isRunning ? "btn-danger" : "btn-primary"}"
+            onclick="toggleTimer('${kid.id}')"
+          >
+            ${kid.isRunning ? "Stoppen (Zeit buchen)" : "Spielen starten"}
+          </button>
+        `;
+        grid.appendChild(card);
+      });
+
+      const logList = document.getElementById("logList");
+      logList.innerHTML = state.logs
+        .map((entry) => `
+          <div class="log-item">
+            <span>${escapeHtml(entry.text)}</span>
+            <span class="log-time">${formatClockTime(entry.ts)}</span>
+          </div>
+        `)
+        .join("");
+
+      if (alertToShow) {
+        openLimitAlertModal(alertToShow.kidName, alertToShow.limitText);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    // Elternbereich
+    function openParentModal() {
+      document.getElementById("pinInput").value = "";
+      document.getElementById("pinError").textContent = "";
+      document.getElementById("pinStep").style.display = "block";
+      document.getElementById("adminStep").style.display = "none";
+      document.getElementById("parentModal").classList.add("open");
+    }
+
+    function closeParentModal() {
+      document.getElementById("parentModal").classList.remove("open");
+    }
+
+    function verifyPin() {
+      const entered = document.getElementById("pinInput").value.trim();
+      if (entered !== state.parentPin) {
+        document.getElementById("pinError").textContent = "Falscher PIN.";
+        return;
+      }
+
+      ensureCurrentWeek(Date.now());
+      document.getElementById("pinStep").style.display = "none";
+      document.getElementById("adminStep").style.display = "block";
+
+      document.getElementById("limitHoursInput").value = (state.weeklyLimitSeconds / 3600).toFixed(1);
+      document.getElementById("newPinInput").value = "";
+      document.getElementById("kid1NameInput").value = state.kids[0].name;
+      document.getElementById("kid2NameInput").value = state.kids[1].name;
+
+      const adjustGrid = document.getElementById("manualAdjustGrid");
+      adjustGrid.innerHTML = state.kids.map((kid, idx) => {
+        const currentMins = Math.round(getLiveSpentSeconds(kid, Date.now()) / 60);
+        return `
+          <div class="stat-box">
+            <div class="stat-label">${escapeHtml(kid.name)} (Minuten diese Woche)</div>
+            <input type="number" id="adjustMins_${idx}" min="0" max="6000" value="${currentMins}" />
+            <div style="display: flex; gap: 6px; margin-top: 8px;">
+              <button type="button" class="btn-secondary btn-small" onclick="stepAdjust(${idx}, -15)">-15m</button>
+              <button type="button" class="btn-secondary btn-small" onclick="stepAdjust(${idx}, 15)">+15m</button>
+              <button type="button" class="btn-secondary btn-small" onclick="stepAdjust(${idx}, 0, true)">0m</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function stepAdjust(idx, deltaMins, setZero = false) {
+      const input = document.getElementById(`adjustMins_${idx}`);
+      if (!input) return;
+      if (setZero) {
+        input.value = 0;
+        return;
+      }
+      const nextVal = Math.max(0, (parseInt(input.value, 10) || 0) + deltaMins);
+      input.value = nextVal;
+    }
+
+    function saveParentSettings() {
+      const nowMs = Date.now();
+      ensureCurrentWeek(nowMs);
+
+      const hoursVal = parseFloat(document.getElementById("limitHoursInput").value);
+      if (!Number.isNaN(hoursVal) && hoursVal >= 0) {
+        const newLimitSec = Math.round(hoursVal * 3600);
+        if (newLimitSec !== state.weeklyLimitSeconds) {
+          state.weeklyLimitSeconds = newLimitSec;
+          addLog(state, `Eltern: Wochenlimit auf ${formatDuration(newLimitSec)} geändert.`);
+        }
+      }
+
+      const newPin = document.getElementById("newPinInput").value.trim();
+      if (newPin.length >= 4) {
+        state.parentPin = newPin;
+        addLog(state, "Eltern: PIN wurde aktualisiert.");
+      }
+
+      state.kids.forEach((kid, idx) => {
+        const nameInput = document.getElementById(`kid${idx + 1}NameInput`);
+        if (nameInput && nameInput.value.trim()) {
+          const trimmed = nameInput.value.trim();
+          if (trimmed !== kid.name) {
+            addLog(state, `Eltern: Name "${kid.name}" zu "${trimmed}" geändert.`);
+            kid.name = trimmed;
+          }
+        }
+
+        const minsInput = document.getElementById(`adjustMins_${idx}`);
+        if (minsInput) {
+          const targetSeconds = Math.max(0, (parseInt(minsInput.value, 10) || 0) * 60);
+          const currentSeconds = getLiveSpentSeconds(kid, nowMs);
+          if (targetSeconds !== currentSeconds) {
+            kid.spentSeconds = targetSeconds;
+            if (kid.isRunning) kid.runningSinceMs = nowMs;
+            addLog(state, `Eltern: Wochenkonto von ${kid.name} auf ${formatDuration(targetSeconds)} korrigiert.`);
+          }
+        }
+
+        // Hinweis-Status neu auswerten, falls Zeit reduziert oder Limit erhöht wurde
+        const updatedSpent = getLiveSpentSeconds(kid, nowMs);
+        if (state.weeklyLimitSeconds <= 0 || updatedSpent < state.weeklyLimitSeconds) {
+          kid.reachedLimitAlerted = false;
+        }
+      });
+
+      saveState();
+      closeParentModal();
+      render();
+    }
+
+    function forceWeeklyReset() {
+      const nowMs = Date.now();
+      state.kids.forEach((kid) => {
+        kid.spentSeconds = 0;
+        kid.reachedLimitAlerted = false;
+        if (kid.isRunning) kid.runningSinceMs = nowMs;
+      });
+      addLog(state, "Eltern: Wochenkonto manuell auf 0h 00m 00s zurückgesetzt.");
+      saveState();
+      closeParentModal();
+      render();
+    }
+
+    let state = loadState();
+    render();
+    setInterval(render, 1000);
+  </script>
+</body>
+</html>
